@@ -1,0 +1,20 @@
+{
+  "schemaVersion": 1,
+  "id": "miners_drop",
+  "version": "${version}",
+  "name": "Miner's Drop",
+  "description": "Spawns mined block item drops at the feet of the player who broke the block.",
+  "authors": ["OvOSSK"],
+  "license": "GPL-3.0-only",
+  "environment": "server",
+  "contact": {
+    "sources": "https://github.com/OvOSSK/miners-drop",
+    "issues": "https://github.com/OvOSSK/miners-drop/issues"
+  },
+  "mixins": ["miners_drop.mixins.json"],
+  "depends": {
+    "fabricloader": ">=${loader}",
+    "minecraft": "${minecraft}",
+    "java": ">=25"
+  }
+}

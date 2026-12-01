@@ -1,0 +1,40 @@
+plugins {
+    id 'net.fabricmc.fabric-loom' version "${loom_version}"
+}
+
+group = 'io.github.ovossk'
+version = project.mod_version
+
+loom {
+    serverOnlyMinecraftJar()
+}
+
+repositories {
+    mavenCentral()
+}
+
+dependencies {
+    minecraft "com.mojang:minecraft:${minecraft_version}"
+    implementation "net.fabricmc:fabric-loader:${loader_version}"
+    // Fabric Loader bundles MixinExtras at runtime.
+    compileOnly 'io.github.llamalad7:mixinextras-fabric:0.5.5'
+}
+
+java {
+    toolchain.languageVersion = JavaLanguageVersion.of(25)
+    withSourcesJar()
+}
+
+processResources {
+    def modVersion = project.version.toString()
+    def minimumLoader = project.loader_version
+    def minecraftVersion = project.minecraft_version
+    inputs.properties(version: modVersion, loader: minimumLoader, minecraft: minecraftVersion)
+    filesMatching('fabric.mod.json') {
+        expand(version: modVersion, loader: minimumLoader, minecraft: minecraftVersion)
+    }
+}
+
+tasks.withType(Jar).configureEach {
+    from('LICENSE')
+}

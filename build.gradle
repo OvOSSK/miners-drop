@@ -6,11 +6,21 @@ group = 'io.github.ovossk'
 version = project.mod_version
 
 loom {
-    serverOnlyMinecraftJar()
+    splitEnvironmentSourceSets()
+    mods {
+        miners_drop {
+            sourceSet sourceSets.main
+            sourceSet sourceSets.client
+        }
+    }
 }
 
 repositories {
     mavenCentral()
+    maven {
+        url = 'https://maven.terraformersmc.com/releases/'
+        content { includeModule('com.terraformersmc', 'modmenu') }
+    }
 }
 
 dependencies {
@@ -18,6 +28,7 @@ dependencies {
     implementation "net.fabricmc:fabric-loader:${loader_version}"
     // Fabric Loader bundles MixinExtras at runtime.
     compileOnly 'io.github.llamalad7:mixinextras-fabric:0.5.5'
+    clientCompileOnly("com.terraformersmc:modmenu:${modmenu_version}") { transitive = false }
 }
 
 java {

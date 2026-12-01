@@ -1,0 +1,16 @@
+{
+  "modmenu.descriptionTranslation.miners_drop": "挖掘方块掉落的物品会出现在挖掘者脚下。",
+  "miners_drop.config.title": "Miner's Drop 设置",
+  "miners_drop.config.server_title": "Miner's Drop 服务端设置",
+  "miners_drop.config.enabled": "总开关",
+  "miners_drop.config.blockDrops": "普通方块掉落",
+  "miners_drop.config.containerDrops": "容器掉落与内容物",
+  "miners_drop.config.open_server": "打开服务端设置",
+  "miners_drop.config.remote": "服务端设置由管理员管理。",
+  "miners_drop.config.saved": "Miner's Drop 设置已保存。",
+  "miners_drop.config.expired": "配置菜单已过期，请重新打开 /minersdrop。",
+  "miners_drop.config.stale": "设置已被更改，请重新打开 /minersdrop。",
+  "miners_drop.config.invalid": "设置无效，请重新打开 /minersdrop。",
+  "miners_drop.config.local_stale": "设置已被更改，请重新打开此界面。",
+  "miners_drop.config.save_error": "设置保存失败，请查看游戏日志。"
+}

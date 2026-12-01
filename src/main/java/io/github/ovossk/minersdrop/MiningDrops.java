@@ -5,6 +5,7 @@ import java.util.function.BooleanSupplier;
 import net.minecraft.core.BlockPos;
 import net.minecraft.server.level.ServerLevel;
 import net.minecraft.server.level.ServerPlayer;
+import net.minecraft.world.Container;
 import net.minecraft.world.entity.item.ItemEntity;
 import net.minecraft.world.phys.Vec3;
 
@@ -16,7 +17,12 @@ public final class MiningDrops {
 
     public static boolean duringBreak(ServerPlayer player, BlockPos position, BooleanSupplier breakBlock) {
         BreakContext previous = ACTIVE_BREAK.get();
-        ACTIVE_BREAK.set(new BreakContext(player, player.level(), position.immutable()));
+        BreakContext current = contextFor(player, position);
+        if (current == null && previous == null) {
+            return breakBlock.getAsBoolean();
+        }
+
+        ACTIVE_BREAK.set(current);
         try {
             return breakBlock.getAsBoolean();
         } finally {
@@ -26,6 +32,18 @@ public final class MiningDrops {
                 ACTIVE_BREAK.set(previous);
             }
         }
+    }
+
+    private static BreakContext contextFor(ServerPlayer player, BlockPos position) {
+        MiningConfig.Settings settings = MiningConfig.get();
+        if (!settings.enabled()) {
+            return null;
+        }
+
+        ServerLevel level = player.level();
+        boolean container = level.getBlockEntity(position) instanceof Container;
+        boolean move = container ? settings.containerDrops() : settings.blockDrops();
+        return move ? new BreakContext(player, level, position.immutable()) : null;
     }
 
     public static void moveDrop(ServerLevel level, ItemEntity item) {

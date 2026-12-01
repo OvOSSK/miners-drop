@@ -6,7 +6,11 @@
   "description": "Spawns mined block item drops at the feet of the player who broke the block.",
   "authors": ["OvOSSK"],
   "license": "GPL-3.0-only",
-  "environment": "server",
+  "environment": "*",
+  "entrypoints": {
+    "main": ["io.github.ovossk.minersdrop.MinersDrop"],
+    "modmenu": ["io.github.ovossk.minersdrop.client.MinersDropModMenu"]
+  },
   "contact": {
     "sources": "https://github.com/OvOSSK/miners-drop",
     "issues": "https://github.com/OvOSSK/miners-drop/issues"
@@ -16,5 +20,8 @@
     "fabricloader": ">=${loader}",
     "minecraft": "${minecraft}",
     "java": ">=25"
+  },
+  "suggests": {
+    "modmenu": "*"
   }
 }

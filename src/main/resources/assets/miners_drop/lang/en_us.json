@@ -1,0 +1,16 @@
+{
+  "modmenu.descriptionTranslation.miners_drop": "Spawns mined block drops at the feet of the player who broke the block.",
+  "miners_drop.config.title": "Miner's Drop Settings",
+  "miners_drop.config.server_title": "Miner's Drop Server Settings",
+  "miners_drop.config.enabled": "Enabled",
+  "miners_drop.config.blockDrops": "Ordinary block drops",
+  "miners_drop.config.containerDrops": "Container drops and contents",
+  "miners_drop.config.open_server": "Open server settings",
+  "miners_drop.config.remote": "Server settings are managed by administrators.",
+  "miners_drop.config.saved": "Miner's Drop settings saved.",
+  "miners_drop.config.expired": "The settings menu expired. Open /minersdrop again.",
+  "miners_drop.config.stale": "Settings changed while this menu was open. Open /minersdrop again.",
+  "miners_drop.config.invalid": "Invalid settings. Open /minersdrop again.",
+  "miners_drop.config.local_stale": "Settings changed. Reopen this screen to edit them.",
+  "miners_drop.config.save_error": "Could not save the settings. See the game log."
+}

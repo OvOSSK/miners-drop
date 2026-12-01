@@ -35,11 +35,11 @@ public final class MiningDrops {
     }
 
     private static BreakContext contextFor(ServerPlayer player, BlockPos position) {
-        MiningConfig.Settings settings = MiningConfig.get();
-        if (!settings.enabled()) {
+        if (!((PlayerDropPreference) player).minersDrop$isEnabled()) {
             return null;
         }
 
+        MiningConfig.Settings settings = MiningConfig.get();
         ServerLevel level = player.level();
         boolean container = level.getBlockEntity(position) instanceof Container;
         boolean move = container ? settings.containerDrops() : settings.blockDrops();

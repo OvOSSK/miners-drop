@@ -2,6 +2,7 @@
 package io.github.ovossk.minersdrop.client.mixin;
 
 import io.github.ovossk.minersdrop.AdminMenu;
+import io.github.ovossk.minersdrop.PersonalMenu;
 import net.minecraft.client.gui.components.Button;
 import net.minecraft.client.gui.components.StringWidget;
 import net.minecraft.client.gui.layouts.LayoutElement;
@@ -30,7 +31,7 @@ abstract class DialogScreenMixin extends Screen {
 
     @Inject(method = "createTitleWithWarningButton", at = @At("HEAD"), cancellable = true)
     private void minersDrop$showSettingsTitle(CallbackInfoReturnable<LayoutElement> callback) {
-        minersDrop$settingsDialog = AdminMenu.isSettingsDialog(dialog);
+        minersDrop$settingsDialog = AdminMenu.isSettingsDialog(dialog) || PersonalMenu.isSettingsDialog(dialog);
         if (minersDrop$settingsDialog) {
             callback.setReturnValue(new StringWidget(getTitle(), getFont()));
         }

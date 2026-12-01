@@ -25,6 +25,7 @@ import net.minecraft.server.dialog.Dialog;
 import net.minecraft.server.dialog.DialogAction;
 import net.minecraft.server.dialog.MultiActionDialog;
 import net.minecraft.server.dialog.action.CustomAll;
+import net.minecraft.server.dialog.body.DialogBody;
 import net.minecraft.server.dialog.body.PlainMessage;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
@@ -57,17 +58,28 @@ public final class AdminMenu {
     }
 
     private static MultiActionDialog createDialog(MiningConfig.Settings settings, String token) {
-        Component master = label("enabled", "Master switch", settings.enabled());
+        return createDialog(settings, token, false);
+    }
+
+    private static MultiActionDialog createDialog(MiningConfig.Settings settings, String token, boolean legacy) {
         Component blocks = label("blockDrops", "Ordinary block drops", settings.blockDrops());
         Component containers = label("containerDrops", "Container drops and contents", settings.containerDrops());
+        ActionButton blockButton = toggle(token, "blockDrops", blocks);
+        ActionButton containerButton = toggle(token, "containerDrops", containers);
+        List<ActionButton> actions = List.of(blockButton, containerButton);
+        List<DialogBody> body = List.of();
+        if (legacy) {
+            boolean enabled = settings.initialLocalEnabled();
+            ActionButton master = toggle(token, "enabled", label("enabled", "Master switch", enabled));
+            actions = enabled ? List.of(master, blockButton, containerButton) : List.of(master);
+            if (!enabled) {
+                body = List.of(locked(blocks), locked(containers));
+            }
+        }
         CommonDialogData data = new CommonDialogData(
             Component.translatableWithFallback("miners_drop.config.server_title", "Miner's Drop Server Settings"),
-            Optional.empty(), true, false, DialogAction.CLOSE,
-            settings.enabled() ? List.of() : List.of(locked(blocks), locked(containers)), List.of()
+            Optional.empty(), true, false, DialogAction.CLOSE, body, List.of()
         );
-        ActionButton masterButton = toggle(token, "enabled", master);
-        List<ActionButton> actions = settings.enabled() ? List.of(masterButton,
-            toggle(token, "blockDrops", blocks), toggle(token, "containerDrops", containers)) : List.of(masterButton);
         ActionButton done = new ActionButton(new CommonButtonData(CommonComponents.GUI_DONE, 120), Optional.empty());
         return new MultiActionDialog(data, actions, Optional.of(done), 1);
     }
@@ -77,7 +89,7 @@ public final class AdminMenu {
             return false;
         }
         int actionCount = menu.actions().size();
-        if (actionCount != 1 && actionCount != 3) {
+        if (actionCount < 1 || actionCount > 3) {
             return false;
         }
         if (!(menu.actions().getFirst().action().orElse(null) instanceof CustomAll action)
@@ -90,10 +102,11 @@ public final class AdminMenu {
         }
 
         // Match the entire layout and its actions before changing how the client presents it.
+        boolean legacy = actionCount != 2;
         boolean enabled = actionCount == 3;
         for (boolean blocks : SWITCH_VALUES) {
             for (boolean containers : SWITCH_VALUES) {
-                if (menu.equals(createDialog(new MiningConfig.Settings(enabled, blocks, containers), token))) {
+                if (menu.equals(createDialog(new MiningConfig.Settings(enabled, blocks, containers), token, legacy))) {
                     return true;
                 }
             }
@@ -149,16 +162,9 @@ public final class AdminMenu {
     }
 
     private static MiningConfig.Settings toggleSetting(MiningConfig.Settings current, String setting) {
-        if ("enabled".equals(setting)) {
-            return current.withEnabled(!current.enabled());
-        }
-        if (!current.enabled()) {
-            throw new IllegalArgumentException("Feature options are locked while the mod is disabled");
-        }
-
         return switch (setting) {
-            case "blockDrops" -> new MiningConfig.Settings(true, !current.blockDrops(), current.containerDrops());
-            case "containerDrops" -> new MiningConfig.Settings(true, current.blockDrops(), !current.containerDrops());
+            case "blockDrops" -> new MiningConfig.Settings(current.initialLocalEnabled(), !current.blockDrops(), current.containerDrops());
+            case "containerDrops" -> new MiningConfig.Settings(current.initialLocalEnabled(), current.blockDrops(), !current.containerDrops());
             default -> throw new IllegalArgumentException("Unknown setting " + setting);
         };
     }

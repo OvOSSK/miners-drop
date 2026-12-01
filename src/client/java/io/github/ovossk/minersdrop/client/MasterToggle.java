@@ -2,13 +2,11 @@
 package io.github.ovossk.minersdrop.client;
 
 import com.mojang.blaze3d.platform.InputConstants;
-import io.github.ovossk.minersdrop.MiningConfig;
-import java.io.IOException;
+import io.github.ovossk.minersdrop.PersonalMenu;
 import net.minecraft.client.KeyMapping;
 import net.minecraft.client.Minecraft;
-import net.minecraft.network.chat.Component;
+import net.minecraft.client.multiplayer.ClientPacketListener;
 import net.minecraft.resources.Identifier;
-import org.slf4j.LoggerFactory;
 
 public final class MasterToggle {
     public static final KeyMapping KEY = new KeyMapping(
@@ -29,18 +27,12 @@ public final class MasterToggle {
         boolean pressed = clicked && !wasDown;
         wasDown = KEY.isDown();
         if (!pressed || KEY.isUnbound() || client.gui.screen() != null || client.gui.overlay() != null
-                || client.player == null || client.getSingleplayerServer() == null) {
+                || client.player == null) {
             return;
         }
-
-        try {
-            boolean enabled = MiningConfig.toggleEnabled();
-            client.player.sendOverlayMessage(Component.translatable(
-                enabled ? "miners_drop.key.enabled" : "miners_drop.key.disabled"
-            ));
-        } catch (IOException failure) {
-            LoggerFactory.getLogger("miners_drop").warn("Could not save master switch", failure);
-            client.player.sendOverlayMessage(Component.translatable("miners_drop.config.save_error"));
+        ClientPacketListener connection = client.getConnection();
+        if (connection != null && connection.getCommands().getRoot().getChild(PersonalMenu.COMMAND) != null) {
+            connection.sendCommand(PersonalMenu.COMMAND + " toggle");
         }
     }
 }

@@ -7,6 +7,7 @@ import com.google.gson.JsonElement;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParseException;
 import com.google.gson.JsonParser;
+import com.google.gson.annotations.SerializedName;
 import java.io.IOException;
 import java.nio.file.AtomicMoveNotSupportedException;
 import java.nio.file.Files;
@@ -35,7 +36,7 @@ public final class MiningConfig {
         try (var reader = Files.newBufferedReader(FILE)) {
             JsonObject data = JsonParser.parseReader(reader).getAsJsonObject();
             settings = new Settings(
-                readBoolean(data, "enabled", DEFAULTS.enabled()),
+                readBoolean(data, "enabled", DEFAULTS.initialLocalEnabled()),
                 readBoolean(data, "blockDrops", DEFAULTS.blockDrops()),
                 readBoolean(data, "containerDrops", DEFAULTS.containerDrops())
             );
@@ -71,12 +72,6 @@ public final class MiningConfig {
         return true;
     }
 
-    public static synchronized boolean toggleEnabled() throws IOException {
-        Settings updated = settings.withEnabled(!settings.enabled());
-        save(updated);
-        return updated.enabled();
-    }
-
     private static boolean readBoolean(JsonObject data, String key, boolean fallback) {
         JsonElement value = data.get(key);
         if (value == null) {
@@ -88,9 +83,6 @@ public final class MiningConfig {
         return value.getAsBoolean();
     }
 
-    public record Settings(boolean enabled, boolean blockDrops, boolean containerDrops) {
-        public Settings withEnabled(boolean enabled) {
-            return new Settings(enabled, blockDrops, containerDrops);
-        }
+    public record Settings(@SerializedName("enabled") boolean initialLocalEnabled, boolean blockDrops, boolean containerDrops) {
     }
 }

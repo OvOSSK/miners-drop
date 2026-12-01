@@ -10,10 +10,10 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.WeakHashMap;
 import java.util.concurrent.TimeUnit;
+import net.minecraft.ChatFormatting;
 import net.minecraft.commands.CommandSourceStack;
 import net.minecraft.commands.Commands;
 import net.minecraft.core.Holder;
-import net.minecraft.nbt.ByteTag;
 import net.minecraft.nbt.CompoundTag;
 import net.minecraft.network.chat.CommonComponents;
 import net.minecraft.network.chat.Component;
@@ -21,11 +21,10 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.dialog.ActionButton;
 import net.minecraft.server.dialog.CommonButtonData;
 import net.minecraft.server.dialog.CommonDialogData;
-import net.minecraft.server.dialog.ConfirmationDialog;
 import net.minecraft.server.dialog.DialogAction;
-import net.minecraft.server.dialog.Input;
+import net.minecraft.server.dialog.MultiActionDialog;
 import net.minecraft.server.dialog.action.CustomAll;
-import net.minecraft.server.dialog.input.BooleanInput;
+import net.minecraft.server.dialog.body.PlainMessage;
 import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.server.permissions.Permissions;
 import org.slf4j.LoggerFactory;
@@ -53,20 +52,19 @@ public final class AdminMenu {
         Session session = new Session(UUID.randomUUID().toString(), settings, System.nanoTime());
         OPEN_MENUS.put(player, session);
 
+        Component master = label("enabled", "Master switch", settings.enabled());
+        Component blocks = label("blockDrops", "Ordinary block drops", settings.blockDrops());
+        Component containers = label("containerDrops", "Container drops and contents", settings.containerDrops());
         CommonDialogData data = new CommonDialogData(
             Component.translatableWithFallback("miners_drop.config.server_title", "Miner's Drop Server Settings"),
-            Optional.empty(), true, false, DialogAction.CLOSE, List.of(), List.of(
-                toggle("enabled", "Enabled", settings.enabled()),
-                toggle("blockDrops", "Ordinary block drops", settings.blockDrops()),
-                toggle("containerDrops", "Container drops and contents", settings.containerDrops())
-            )
+            Optional.empty(), true, false, DialogAction.CLOSE,
+            settings.enabled() ? List.of() : List.of(locked(blocks), locked(containers)), List.of()
         );
-        CompoundTag token = new CompoundTag();
-        token.putString("token", session.token());
-        ActionButton save = new ActionButton(new CommonButtonData(CommonComponents.GUI_DONE, 120),
-            Optional.of(new CustomAll(SAVE_ACTION, Optional.of(token))));
-        ActionButton cancel = new ActionButton(new CommonButtonData(CommonComponents.GUI_CANCEL, 120), Optional.empty());
-        player.openDialog(Holder.direct(new ConfirmationDialog(data, save, cancel)));
+        ActionButton masterButton = toggle(session, "enabled", master);
+        List<ActionButton> actions = settings.enabled() ? List.of(masterButton,
+            toggle(session, "blockDrops", blocks), toggle(session, "containerDrops", containers)) : List.of(masterButton);
+        ActionButton done = new ActionButton(new CommonButtonData(CommonComponents.GUI_DONE, 120), Optional.empty());
+        player.openDialog(Holder.direct(new MultiActionDialog(data, actions, Optional.of(done), 1)));
     }
 
     public static void save(ServerPlayer player, CompoundTag data) {
@@ -86,11 +84,9 @@ public final class AdminMenu {
         }
 
         try {
-            MiningConfig.Settings updated = new MiningConfig.Settings(
-                readToggle(data, "enabled"), readToggle(data, "blockDrops"), readToggle(data, "containerDrops")
-            );
+            MiningConfig.Settings updated = toggleSetting(session.settings(), data.getStringOr("setting", ""));
             if (MiningConfig.saveIfUnchanged(session.settings(), updated)) {
-                tell(player, "saved", "Miner's Drop settings saved.");
+                open(player);
             } else {
                 tell(player, "stale", "Settings changed while this menu was open. Open /minersdrop again.");
             }
@@ -102,16 +98,35 @@ public final class AdminMenu {
         }
     }
 
-    private static Input toggle(String key, String fallback, boolean initial) {
-        Component label = Component.translatableWithFallback("miners_drop.config." + key, fallback);
-        return new Input(key, new BooleanInput(label, initial, "true", "false"));
+    private static Component label(String key, String fallback, boolean enabled) {
+        return CommonComponents.optionStatus(Component.translatableWithFallback("miners_drop.config." + key, fallback), enabled);
     }
 
-    private static boolean readToggle(CompoundTag data, String key) {
-        if (data.get(key) instanceof ByteTag value && (value.value() == 0 || value.value() == 1)) {
-            return value.value() == 1;
+    private static PlainMessage locked(Component label) {
+        return new PlainMessage(label.copy().withStyle(ChatFormatting.GRAY), 240);
+    }
+
+    private static ActionButton toggle(Session session, String setting, Component label) {
+        CompoundTag data = new CompoundTag();
+        data.putString("token", session.token());
+        data.putString("setting", setting);
+        return new ActionButton(new CommonButtonData(label, 240),
+            Optional.of(new CustomAll(SAVE_ACTION, Optional.of(data))));
+    }
+
+    private static MiningConfig.Settings toggleSetting(MiningConfig.Settings current, String setting) {
+        if ("enabled".equals(setting)) {
+            return current.withEnabled(!current.enabled());
         }
-        throw new IllegalArgumentException("Invalid boolean for " + key);
+        if (!current.enabled()) {
+            throw new IllegalArgumentException("Feature options are locked while the mod is disabled");
+        }
+
+        return switch (setting) {
+            case "blockDrops" -> new MiningConfig.Settings(true, !current.blockDrops(), current.containerDrops());
+            case "containerDrops" -> new MiningConfig.Settings(true, current.blockDrops(), !current.containerDrops());
+            default -> throw new IllegalArgumentException("Unknown setting " + setting);
+        };
     }
 
     private static void tell(ServerPlayer player, String key, String fallback) {

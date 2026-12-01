@@ -71,6 +71,12 @@ public final class MiningConfig {
         return true;
     }
 
+    public static synchronized boolean toggleEnabled() throws IOException {
+        Settings updated = settings.withEnabled(!settings.enabled());
+        save(updated);
+        return updated.enabled();
+    }
+
     private static boolean readBoolean(JsonObject data, String key, boolean fallback) {
         JsonElement value = data.get(key);
         if (value == null) {
@@ -83,5 +89,8 @@ public final class MiningConfig {
     }
 
     public record Settings(boolean enabled, boolean blockDrops, boolean containerDrops) {
+        public Settings withEnabled(boolean enabled) {
+            return new Settings(enabled, blockDrops, containerDrops);
+        }
     }
 }

@@ -15,7 +15,10 @@
     "sources": "https://github.com/OvOSSK/miners-drop",
     "issues": "https://github.com/OvOSSK/miners-drop/issues"
   },
-  "mixins": ["miners_drop.mixins.json"],
+  "mixins": [
+    "miners_drop.mixins.json",
+    { "config": "miners_drop.client.mixins.json", "environment": "client" }
+  ],
   "depends": {
     "fabricloader": ">=${loader}",
     "minecraft": "${minecraft}",

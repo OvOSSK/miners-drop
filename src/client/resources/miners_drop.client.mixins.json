@@ -2,7 +2,7 @@
   "required": true,
   "package": "io.github.ovossk.minersdrop.client.mixin",
   "compatibilityLevel": "JAVA_25",
-  "client": ["MinecraftMixin", "OptionsMixin"],
+  "client": ["DialogScreenMixin", "MinecraftMixin", "OptionsMixin"],
   "injectors": {
     "defaultRequire": 1
   }

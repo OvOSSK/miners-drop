@@ -21,6 +21,7 @@ import net.minecraft.resources.Identifier;
 import net.minecraft.server.dialog.ActionButton;
 import net.minecraft.server.dialog.CommonButtonData;
 import net.minecraft.server.dialog.CommonDialogData;
+import net.minecraft.server.dialog.Dialog;
 import net.minecraft.server.dialog.DialogAction;
 import net.minecraft.server.dialog.MultiActionDialog;
 import net.minecraft.server.dialog.action.CustomAll;
@@ -32,6 +33,7 @@ import org.slf4j.LoggerFactory;
 public final class AdminMenu {
     public static final Identifier SAVE_ACTION = Identifier.fromNamespaceAndPath("miners_drop", "save_settings");
     private static final long MENU_LIFETIME = TimeUnit.MINUTES.toNanos(5);
+    private static final List<Boolean> SWITCH_VALUES = List.of(false, true);
     // Accessed by command and packet handlers on the server thread.
     private static final Map<ServerPlayer, Session> OPEN_MENUS = new WeakHashMap<>();
 
@@ -51,7 +53,10 @@ public final class AdminMenu {
         MiningConfig.Settings settings = MiningConfig.get();
         Session session = new Session(UUID.randomUUID().toString(), settings, System.nanoTime());
         OPEN_MENUS.put(player, session);
+        player.openDialog(Holder.direct(createDialog(settings, session.token())));
+    }
 
+    private static MultiActionDialog createDialog(MiningConfig.Settings settings, String token) {
         Component master = label("enabled", "Master switch", settings.enabled());
         Component blocks = label("blockDrops", "Ordinary block drops", settings.blockDrops());
         Component containers = label("containerDrops", "Container drops and contents", settings.containerDrops());
@@ -60,11 +65,40 @@ public final class AdminMenu {
             Optional.empty(), true, false, DialogAction.CLOSE,
             settings.enabled() ? List.of() : List.of(locked(blocks), locked(containers)), List.of()
         );
-        ActionButton masterButton = toggle(session, "enabled", master);
+        ActionButton masterButton = toggle(token, "enabled", master);
         List<ActionButton> actions = settings.enabled() ? List.of(masterButton,
-            toggle(session, "blockDrops", blocks), toggle(session, "containerDrops", containers)) : List.of(masterButton);
+            toggle(token, "blockDrops", blocks), toggle(token, "containerDrops", containers)) : List.of(masterButton);
         ActionButton done = new ActionButton(new CommonButtonData(CommonComponents.GUI_DONE, 120), Optional.empty());
-        player.openDialog(Holder.direct(new MultiActionDialog(data, actions, Optional.of(done), 1)));
+        return new MultiActionDialog(data, actions, Optional.of(done), 1);
+    }
+
+    public static boolean isSettingsDialog(Dialog dialog) {
+        if (!(dialog instanceof MultiActionDialog menu)) {
+            return false;
+        }
+        int actionCount = menu.actions().size();
+        if (actionCount != 1 && actionCount != 3) {
+            return false;
+        }
+        if (!(menu.actions().getFirst().action().orElse(null) instanceof CustomAll action)
+                || !SAVE_ACTION.equals(action.id())) {
+            return false;
+        }
+        String token = action.additions().map(data -> data.getStringOr("token", "")).orElse("");
+        if (token.length() != 36) {
+            return false;
+        }
+
+        // Match the entire layout and its actions before changing how the client presents it.
+        boolean enabled = actionCount == 3;
+        for (boolean blocks : SWITCH_VALUES) {
+            for (boolean containers : SWITCH_VALUES) {
+                if (menu.equals(createDialog(new MiningConfig.Settings(enabled, blocks, containers), token))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     public static void save(ServerPlayer player, CompoundTag data) {
@@ -106,9 +140,9 @@ public final class AdminMenu {
         return new PlainMessage(label.copy().withStyle(ChatFormatting.GRAY), 240);
     }
 
-    private static ActionButton toggle(Session session, String setting, Component label) {
+    private static ActionButton toggle(String token, String setting, Component label) {
         CompoundTag data = new CompoundTag();
-        data.putString("token", session.token());
+        data.putString("token", token);
         data.putString("setting", setting);
         return new ActionButton(new CommonButtonData(label, 240),
             Optional.of(new CustomAll(SAVE_ACTION, Optional.of(data))));
